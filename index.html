@@ -4,47 +4,245 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calio</title>
+
 <style>
-:root{color-scheme:light dark;--bg:#f2f4f8;--card:#ffffff;--text:#172033;--green:#2563eb;--line:#e2e6ed}
-@media(prefers-color-scheme:dark){
-:root{--bg:#101114;--card:#1c1e24;--text:#f4f6fa;--green:#356bd4;--line:#343842}
+:root{
+color-scheme:light dark;
+--bg:#f2f4f8;
+--card:#fff;
+--text:#172033;
+--green:#2563eb;
+--line:#e2e6ed
 }
+
+@media(prefers-color-scheme:dark){
+:root{
+--bg:#101114;
+--card:#1c1e24;
+--text:#f4f6fa;
+--green:#356bd4;
+--line:#343842
+}
+}
+
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-main{max-width:550px;margin:auto;padding:20px}
+
+body{
+margin:0;
+background:var(--bg);
+color:var(--text);
+font-family:Arial,sans-serif
+}
+
+main{
+max-width:550px;
+margin:auto;
+padding:20px
+}
+
 h1{font-size:34px;margin:0}
 small{opacity:.65}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.card{background:var(--card);border-radius:24px;padding:20px;margin-top:16px}
-button{border:0;border-radius:12px;padding:12px;background:var(--green);color:white;font-size:16px;cursor:pointer}
+
+.row{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px
+}
+
+.card{
+background:var(--card);
+border-radius:24px;
+padding:20px;
+margin-top:16px
+}
+
+button{
+border:0;
+border-radius:12px;
+padding:12px;
+background:var(--green);
+color:white;
+font-size:16px;
+cursor:pointer
+}
+
+button:disabled{opacity:.5}
+
 .date{margin-top:24px}
-.ring{width:210px;height:210px;border-radius:50%;display:grid;place-items:center;margin:10px auto;background:var(--line)}
-.inner{width:185px;height:185px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
-#total{font-size:42px;font-weight:bold}
+
+.ring{
+width:210px;
+height:210px;
+border-radius:50%;
+display:grid;
+place-items:center;
+margin:10px auto;
+background:var(--line)
+}
+
+.inner{
+width:185px;
+height:185px;
+border-radius:50%;
+background:var(--card);
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center
+}
+
+#total{
+font-size:42px;
+font-weight:bold
+}
+
 .center{text-align:center}
-.macros{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:25px;font-size:13px}
-.track{height:6px;background:var(--line);border-radius:8px;margin-top:10px;overflow:hidden}
-.bar{height:100%;border-radius:8px}
-input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font-size:16px;margin:6px 0 14px}
-dialog{width:92%;max-width:450px;max-height:90dvh;border:0;border-radius:24px;background:var(--card);color:var(--text);padding:22px}
+
+.macros{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:10px;
+margin-top:25px;
+font-size:13px
+}
+
+.track{
+height:6px;
+background:var(--line);
+border-radius:8px;
+margin-top:10px;
+overflow:hidden
+}
+
+.bar{
+height:100%;
+border-radius:8px
+}
+
+input{
+width:100%;
+padding:12px;
+border:1px solid var(--line);
+border-radius:12px;
+background:var(--bg);
+color:var(--text);
+font-size:16px;
+margin:6px 0 14px
+}
+
+dialog{
+width:92%;
+max-width:450px;
+max-height:90dvh;
+border:0;
+border-radius:24px;
+background:var(--card);
+color:var(--text);
+padding:22px;
+overflow:auto
+}
+
 dialog::backdrop{background:#0009}
-.full{width:100%;margin-top:8px}
-.food{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
-.delete{background:transparent;color:#e56b6b}
+
+.full{
+width:100%;
+margin-top:8px
+}
+
+.food{
+border-top:1px solid var(--line);
+padding-top:12px;
+margin-top:12px
+}
+
+.delete{
+background:transparent;
+color:#e56b6b
+}
+
+.secondary,.result{
+background:var(--bg);
+color:var(--text);
+border:1px solid var(--line)
+}
+
+.result{
+text-align:left;
+flex:1;
+min-width:0;
+overflow-wrap:anywhere
+}
+
+.result small{
+display:block;
+margin-top:6px
+}
+
+#results{
+margin:15px 0;
+max-height:280px;
+overflow:auto
+}
+
+#results .row{
+margin-bottom:8px
+}
+
+hr{
+border:0;
+border-top:1px solid var(--line);
+margin:20px 0
+}
+
+#preview{
+background:var(--bg);
+border-radius:12px;
+padding:14px;
+margin:10px 0;
+text-align:center
+}
+
+.tabs{
+display:flex;
+gap:5px
+}
+
+.tabs button{
+flex:1;
+padding:10px 4px;
+font-size:13px
+}
+
+.star{
+color:#dfa34d;
+background:var(--bg);
+border:1px solid var(--line)
+}
 </style>
 </head>
+
 <body>
+
 <main>
+
 <header class="row">
-<div><h1>Calio<span style="color:var(--green)">.</span></h1><small>O teu diário alimentar</small></div>
-<button onclick="settings()">⚙</button>
+<div>
+<h1>Calio<span style="color:var(--green)">.</span></h1>
+<small>O teu diário alimentar</small>
+</div>
+
+<button onclick="openSettings()">⚙</button>
 </header>
+
 <div class="row date">
 <button onclick="move(-1)">‹</button>
 <strong id="date"></strong>
 <button onclick="move(1)">›</button>
 </div>
+
 <section class="card">
+
 <div class="ring" id="ring">
 <div class="inner">
 <small>Consumidas</small>
@@ -52,140 +250,947 @@ dialog::backdrop{background:#0009}
 <small id="goal"></small>
 </div>
 </div>
+
 <p class="center" id="remaining"></p>
+
 <div class="macros" id="macros"></div>
+
 </section>
+
 <div id="meals"></div>
-<p class="center"><small>Calio · Diário alimentar privado</small></p>
+
+<p class="center">
+<small>Calio · Diário alimentar privado</small>
+</p>
+
 </main>
 
 <dialog id="add">
+
 <h2>Adicionar alimento</h2>
+
 <form id="foodForm">
-<label>Nome do alimento</label>
-<input id="name" required placeholder="Ex.: Arroz">
-<label>Quantidade em gramas</label>
-<input id="grams" type="number" min="0.1" step="any" value="100" required>
+
+<div class="tabs">
+
+<button type="button" data-tab="search">
+Pesquisar
+</button>
+
+<button type="button" data-tab="favorites">
+★ Favoritos
+</button>
+
+<button type="button" data-tab="recent">
+Recentes
+</button>
+
+</div>
+
+<div id="searchArea">
+
+<input
+id="foodSearch"
+placeholder="Ex.: Iogurte Continente"
+autocomplete="off">
+
+<button
+type="button"
+id="searchBtn"
+class="full">
+Pesquisar alimento
+</button>
+
+</div>
+
+<div id="results" aria-live="polite"></div>
+
+<hr>
+
+<label>
+Nome do alimento
+<input id="name" required>
+</label>
+
+<label>
+Quantidade em gramas
+<input
+id="grams"
+type="number"
+min="0.1"
+step="any"
+value="100"
+required>
+</label>
+
 <p><strong>Valores por 100 g</strong></p>
-<label>Calorias (kcal)</label>
-<input id="kcal" type="number" min="0" step="any" required>
-<label>Proteínas (g)</label>
-<input id="protein" type="number" min="0" step="any" value="0">
-<label>Hidratos (g)</label>
-<input id="carbs" type="number" min="0" step="any" value="0">
-<label>Gorduras (g)</label>
-<input id="fat" type="number" min="0" step="any" value="0">
-<button class="full">Guardar alimento</button>
-<button type="button" class="full" onclick="document.getElementById('add').close()">Cancelar</button>
+
+<label>
+Calorias (kcal)
+<input
+id="kcal"
+type="number"
+min="0"
+step="any"
+required>
+</label>
+
+<label>
+Proteínas (g)
+<input
+id="protein"
+type="number"
+min="0"
+step="any"
+value="0"
+required>
+</label>
+
+<label>
+Hidratos (g)
+<input
+id="carbs"
+type="number"
+min="0"
+step="any"
+value="0"
+required>
+</label>
+
+<label>
+Gorduras (g)
+<input
+id="fat"
+type="number"
+min="0"
+step="any"
+value="0"
+required>
+</label>
+
+<div id="preview"></div>
+
+<button
+type="button"
+id="favoriteBtn"
+class="full secondary">
+☆ Adicionar aos favoritos
+</button>
+
+<button class="full">
+Guardar alimento
+</button>
+
+<button
+type="button"
+class="full secondary"
+onclick="document.getElementById('add').close()">
+Cancelar
+</button>
+
 </form>
 </dialog>
 
 <dialog id="settings">
+
 <h2>Objetivos diários</h2>
+
 <form id="settingsForm">
-<label>Calorias</label>
+
+<label>
+Calorias
 <input id="gkcal" type="number" min="1" required>
-<label>Proteínas</label>
+</label>
+
+<label>
+Proteínas
 <input id="gprotein" type="number" min="1" required>
-<label>Hidratos</label>
+</label>
+
+<label>
+Hidratos
 <input id="gcarbs" type="number" min="1" required>
-<label>Gorduras</label>
+</label>
+
+<label>
+Gorduras
 <input id="gfat" type="number" min="1" required>
+</label>
+
 <button class="full">Guardar</button>
-<button type="button" class="full" onclick="document.getElementById('settings').close()">Cancelar</button>
+
+<button
+type="button"
+class="full secondary"
+onclick="document.getElementById('settings').close()">
+Cancelar
+</button>
+
 </form>
 </dialog>
 
 <script>
+
 const $=id=>document.getElementById(id);
-let diary=JSON.parse(localStorage.getItem('calioDiary')||'{}');
-let goals=JSON.parse(localStorage.getItem('calioGoals')||'{"kcal":2000,"protein":120,"carbs":230,"fat":65}');
+
+const keys=[
+'kcal',
+'protein',
+'carbs',
+'fat'
+];
+
+function load(k,d){
+
+try{
+return JSON.parse(localStorage.getItem(k))??d
+}catch{
+return d
+}
+
+}
+
+let diary=load('calioDiary',{});
+
+let goals=load('calioGoals',{
+kcal:2000,
+protein:120,
+carbs:230,
+fat:65
+});
+
+let favorites=load('calioFavorites',[]);
+let recent=load('calioRecent',[]);
+
 let day=new Date();
 let meal=0;
-const names=['☕ Pequeno-almoço','🍽️ Almoço','🍎 Lanche','🌙 Jantar','🥨 Outros'];
-const keys=['kcal','protein','carbs','fat'];
-const key=()=>day.getFullYear()+'-'+String(day.getMonth()+1).padStart(2,'0')+'-'+String(day.getDate()).padStart(2,'0');
+let tab='search';
+let version=0;
+
+const names=[
+'☕ Pequeno-almoço',
+'🍽️ Almoço',
+'🍎 Lanche',
+'🌙 Jantar',
+'🥨 Outros'
+];
+
+const key=()=>day.getFullYear()+'-'+
+String(day.getMonth()+1).padStart(2,'0')+'-'+
+String(day.getDate()).padStart(2,'0');
+
 const entries=()=>diary[key()]||[];
+
 const round=n=>Math.round(n*10)/10;
+
 function save(){
-localStorage.setItem('calioDiary',JSON.stringify(diary));
-localStorage.setItem('calioGoals',JSON.stringify(goals));
+
+try{
+
+for(const [k,v] of Object.entries({
+calioDiary:diary,
+calioGoals:goals,
+calioFavorites:favorites,
+calioRecent:recent
+})){
+
+localStorage.setItem(k,JSON.stringify(v));
+
 }
+
+}catch{
+
+alert('Não foi possível guardar os dados neste dispositivo.');
+
+}
+
+}
+
 function move(n){
+
 day.setDate(day.getDate()+n);
 render();
+
 }
+
+function button(text,fn,cls=''){
+
+const b=document.createElement('button');
+
+b.type='button';
+b.textContent=text;
+b.className=cls;
+b.onclick=fn;
+
+return b;
+
+}
+
 function render(){
-$('date').textContent=day.toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'});
-const t={kcal:0,protein:0,carbs:0,fat:0};
-entries().forEach(f=>keys.forEach(k=>t[k]+=f[k]));
+
+$('date').textContent=
+day.toLocaleDateString('pt-PT',{
+day:'numeric',
+month:'long',
+year:'numeric'
+});
+
+const t={
+kcal:0,
+protein:0,
+carbs:0,
+fat:0
+};
+
+entries().forEach(f=>
+keys.forEach(k=>t[k]+=Number(f[k])||0)
+);
+
 $('total').textContent=Math.round(t.kcal);
-$('goal').textContent='de '+goals.kcal+' kcal';
-let left=Math.round(goals.kcal-t.kcal);
-$('remaining').textContent=left>=0?left+' kcal restantes':-left+' kcal acima do objetivo';
-let p=Math.min(100,t.kcal/goals.kcal*100);
-$('ring').style.background=`conic-gradient(var(--green) ${p}%,var(--line) ${p}%)`;
-$('macros').innerHTML=[['Proteínas','protein','#5898df'],['Hidratos','carbs','#dfa34d'],['Gorduras','fat','#a78bda']].map(([n,k,c])=>`<div><small>${n}</small><p><strong>${round(t[k])} / ${goals[k]} g</strong></p><div class="track"><div class="bar" style="background:${c};width:${Math.min(100,t[k]/goals[k]*100)}%"></div></div></div>`).join('');
+
+$('goal').textContent=
+'de '+goals.kcal+' kcal';
+
+const left=Math.round(goals.kcal-t.kcal);
+
+$('remaining').textContent=
+left>=0
+?left+' kcal restantes'
+:-left+' kcal acima do objetivo';
+
+const p=Math.min(
+100,
+t.kcal/goals.kcal*100
+);
+
+$('ring').style.background=
+`conic-gradient(var(--green) ${p}%,var(--line) ${p}%)`;
+
+$('macros').innerHTML=[
+
+['Proteínas','protein','#5898df'],
+['Hidratos','carbs','#dfa34d'],
+['Gorduras','fat','#a78bda']
+
+].map(([n,k,c])=>`
+
+<div>
+
+<small>${n}</small>
+
+<p>
+<strong>
+${round(t[k])} / ${Number(goals[k])} g
+</strong>
+</p>
+
+<div class="track">
+
+<div class="bar"
+style="background:${c};width:${Math.min(100,t[k]/goals[k]*100)}%">
+</div>
+
+</div>
+</div>
+
+`).join('');
+
 $('meals').replaceChildren();
+
 names.forEach((n,i)=>{
+
 const list=entries().filter(f=>f.meal===i);
+
 const card=document.createElement('section');
-card.className='card';
 const row=document.createElement('div');
-row.className='row';
 const info=document.createElement('div');
 const title=document.createElement('strong');
-title.textContent=n;
 const sub=document.createElement('p');
-sub.textContent=Math.round(list.reduce((s,f)=>s+f.kcal,0))+' kcal';
+
+card.className='card';
+row.className='row';
+
+title.textContent=n;
+
+sub.textContent=
+Math.round(
+list.reduce((s,f)=>s+Number(f.kcal),0)
+)+' kcal';
+
 info.append(title,sub);
-const btn=document.createElement('button');
-btn.textContent='+';
-btn.onclick=()=>{meal=i;$('foodForm').reset();$('add').showModal()};
-row.append(info,btn);
+
+row.append(info,button('+',()=>{
+
+meal=i;
+
+$('foodForm').reset();
+
+switchTab('search');
+
+preview();
+
+$('add').showModal();
+
+}));
+
 card.append(row);
+
 list.forEach(f=>{
+
 const item=document.createElement('div');
-item.className='row food';
 const detail=document.createElement('div');
-detail.textContent=f.name+' · '+f.grams+' g · '+Math.round(f.kcal)+' kcal';
-const del=document.createElement('button');
-del.className='delete';
-del.textContent='×';
-del.onclick=()=>{
+
+item.className='row food';
+
+detail.textContent=
+f.name+' · '+f.grams+' g · '+
+Math.round(f.kcal)+' kcal';
+
+item.append(detail,button('×',()=>{
+
 if(confirm('Eliminar alimento?')){
-diary[key()]=entries().filter(x=>x.id!==f.id);
-save();render();
-}};
-item.append(detail,del);
+
+diary[key()]=entries().filter(
+x=>x.id!==f.id
+);
+
+save();
+render();
+
+}
+
+},'delete'));
+
 card.append(item);
+
 });
+
 $('meals').append(card);
+
 });
+
 }
+
+function identity(p){
+
+return JSON.stringify([
+
+p.name.trim().toLowerCase(),
+
+...keys.map(k=>
+Math.round(Number(p[k])*1000)/1000
+)
+
+]);
+
+}
+
+function current(){
+
+const p={
+name:$('name').value.trim(),
+grams:Number($('grams').value)
+};
+
+if(
+!p.name ||
+!Number.isFinite(p.grams) ||
+p.grams<=0
+)return null;
+
+for(const k of keys){
+
+const v=$(k).value;
+
+if(
+v==='' ||
+!Number.isFinite(Number(v)) ||
+Number(v)<0
+)return null;
+
+p[k]=Number(v);
+
+}
+
+return p;
+
+}
+
+function isFavorite(p){
+
+return favorites.some(
+f=>identity(f)===identity(p)
+);
+
+}
+
+function toggle(p){
+
+if(isFavorite(p)){
+
+favorites=favorites.filter(
+f=>identity(f)!==identity(p)
+);
+
+}else{
+
+favorites.unshift({...p});
+
+}
+
+save();
+
+preview();
+
+if(tab!=='search'){
+
+showList(
+tab==='favorites'?favorites:recent
+);
+
+}
+
+}
+
+function preview(){
+
+$('preview').textContent=
+
+round(
+(Number($('kcal').value)||0)*
+(Number($('grams').value)||0)/100
+)+' kcal nesta porção';
+
+const p=current();
+
+$('favoriteBtn').textContent=
+
+p&&isFavorite(p)
+
+?'★ Remover dos favoritos'
+
+:'☆ Adicionar aos favoritos';
+
+}
+
+$('foodForm').addEventListener(
+'input',
+preview
+);
+
+$('favoriteBtn').onclick=()=>{
+
+const p=current();
+
+if(!p){
+
+alert('Preenche o nome, a quantidade e os valores nutricionais.');
+
+return;
+
+}
+
+toggle(p);
+
+};
+
+function selectFood(p){
+
+$('name').value=p.name;
+
+$('grams').value=p.grams||100;
+
+keys.forEach(k=>
+$(k).value=p[k]??''
+);
+
+preview();
+
+$('grams').focus();
+
+}
+
+function showList(list){
+
+const r=$('results');
+
+r.replaceChildren();
+
+if(!list.length){
+
+r.textContent=
+
+tab==='favorites'
+
+?'Ainda não tens favoritos.'
+
+:'Ainda não tens alimentos recentes.';
+
+return;
+
+}
+
+list.forEach(p=>{
+
+const row=document.createElement('div');
+
+row.className='row';
+
+const b=button(
+p.name,
+()=>selectFood(p),
+'result'
+);
+
+const s=document.createElement('small');
+
+s.textContent=
+round(p.kcal)+' kcal / 100 g';
+
+b.append(s);
+
+row.append(
+
+b,
+
+button(
+isFavorite(p)?'★':'☆',
+()=>toggle(p),
+'star'
+)
+
+);
+
+r.append(row);
+
+});
+
+}
+
+function switchTab(t){
+
+version++;
+
+tab=t;
+
+$('searchBtn').disabled=false;
+
+$('searchArea').hidden=t!=='search';
+
+document.querySelectorAll('[data-tab]').forEach(b=>{
+
+b.className=
+b.dataset.tab===t?'':'secondary';
+
+b.setAttribute(
+'aria-pressed',
+String(b.dataset.tab===t)
+);
+
+});
+
+$('results').replaceChildren();
+
+if(t!=='search'){
+
+showList(
+t==='favorites'?favorites:recent
+);
+
+}
+
+}
+
+document.querySelectorAll('[data-tab]').forEach(b=>{
+
+b.onclick=()=>switchTab(b.dataset.tab);
+
+});
+
 $('foodForm').onsubmit=e=>{
+
 e.preventDefault();
-const grams=Number($('grams').value);
-const f={id:Date.now(),meal,name:$('name').value.trim(),grams};
-if(!f.name)return;
-keys.forEach(k=>f[k]=Number($(k).value)*grams/100);
-diary[key()]=[...entries(),f];
+
+const p=current();
+
+if(!p)return;
+
+const f={
+id:Date.now(),
+meal,
+name:p.name,
+grams:p.grams
+};
+
+keys.forEach(k=>
+f[k]=p[k]*p.grams/100
+);
+
+diary[key()]=[
+...entries(),
+f
+];
+
+recent=[
+
+p,
+
+...recent.filter(
+x=>identity(x)!==identity(p)
+)
+
+].slice(0,40);
+
 save();
+
 $('add').close();
+
 render();
+
 };
-function settings(){
-keys.forEach(k=>$('g'+k).value=goals[k]);
+
+function openSettings(){
+
+keys.forEach(k=>
+$('g'+k).value=goals[k]
+);
+
 $('settings').showModal();
+
 }
+
 $('settingsForm').onsubmit=e=>{
+
 e.preventDefault();
-keys.forEach(k=>goals[k]=Number($('g'+k).value));
+
+keys.forEach(k=>
+goals[k]=Number($('g'+k).value)
+);
+
 save();
+
 $('settings').close();
+
 render();
+
 };
+
+$('add').addEventListener('close',()=>{
+
+version++;
+
+});
+
+$('foodSearch').addEventListener('keydown',e=>{
+
+if(e.key==='Enter'){
+
+e.preventDefault();
+
+$('searchBtn').click();
+
+}
+
+});
+
+$('searchBtn').onclick=async()=>{
+
+const q=$('foodSearch').value.trim();
+
+const r=$('results');
+
+if(!q){
+
+r.textContent='Escreve o nome de um alimento.';
+
+return;
+
+}
+
+const v=++version;
+
+$('searchBtn').disabled=true;
+
+r.textContent='A pesquisar alimentos...';
+
+const controller=new AbortController();
+
+const timer=setTimeout(
+()=>controller.abort(),
+20000
+);
+
+try{
+
+const url=
+
+'https://world.openfoodfacts.org/cgi/search.pl?search_terms='+
+
+encodeURIComponent(q)+
+
+'&search_simple=1&action=process&json=1&page_size=20&fields=product_name,brands,nutriments';
+
+const response=await fetch(url,{
+signal:controller.signal
+});
+
+if(!response.ok)throw Error();
+
+const data=await response.json();
+
+if(v!==version)return;
+
+r.replaceChildren();
+
+for(const p of data.products||[]){
+
+const n=p.nutriments||{};
+
+const k=n['energy-kcal_100g'];
+
+if(
+!p.product_name ||
+k==null ||
+k==='' ||
+!Number.isFinite(Number(k)) ||
+Number(k)<0
+)continue;
+
+const food={
+
+name:p.product_name+
+(p.brands?' · '+p.brands:''),
+
+grams:100,
+
+kcal:k,
+
+protein:n.proteins_100g,
+
+carbs:n.carbohydrates_100g,
+
+fat:n.fat_100g
+
+};
+
+const b=button(food.name,()=>{
+
+selectFood(food);
+
+r.textContent=
+
+keys.some(k=>
+food[k]==null||food[k]===''
+)
+
+?'Confirma os nutrientes em falta no rótulo.'
+
+:'Produto selecionado. Confirma os valores no rótulo.';
+
+},'result');
+
+b.style.width='100%';
+
+b.style.marginBottom='8px';
+
+const s=document.createElement('small');
+
+s.textContent=
+round(k)+' kcal / 100 g';
+
+b.append(s);
+
+r.append(b);
+
+}
+
+if(!r.children.length){
+
+r.textContent=
+'Nenhum alimento encontrado. Podes adicionar manualmente.';
+
+}else{
+
+const a=document.createElement('a');
+
+a.href='https://world.openfoodfacts.org/';
+
+a.target='_blank';
+
+a.rel='noopener noreferrer';
+
+a.textContent='Fonte: Open Food Facts';
+
+r.append(a);
+
+}
+
+}catch{
+
+if(v===version){
+
+r.textContent=
+'Pesquisa indisponível. Tenta novamente ou adiciona manualmente.';
+
+}
+
+}finally{
+
+clearTimeout(timer);
+
+if(v===version){
+
+$('searchBtn').disabled=false;
+
+}
+
+}
+
+};
+
+// Recuperar alimentos registados
+// antes desta atualização.
+
+if(!recent.length){
+
+for(const d of Object.keys(diary).sort().reverse()){
+
+for(const f of [...diary[d]].reverse()){
+
+if(!(f.grams>0))continue;
+
+const p={
+name:f.name,
+grams:f.grams
+};
+
+keys.forEach(k=>
+p[k]=Number(f[k])*100/f.grams
+);
+
+if(
+
+!recent.some(
+x=>identity(x)===identity(p)
+)
+
+&& recent.length<40
+
+){
+
+recent.push(p);
+
+}
+
+}
+
+}
+
+}
+
 render();
+
 </script>
+
 </body>
 </html>
