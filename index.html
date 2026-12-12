@@ -181,7 +181,7 @@ margin-top:6px
 
 #results{
 margin:15px 0;
-max-height:280px;
+max-height:320px;
 overflow:auto
 }
 
@@ -219,6 +219,9 @@ color:#dfa34d;
 background:var(--bg);
 border:1px solid var(--line)
 }
+
+a{color:var(--green)}
+
 </style>
 </head>
 
@@ -227,27 +230,38 @@ border:1px solid var(--line)
 <main>
 
 <header class="row">
+
 <div>
 <h1>Calio<span style="color:var(--green)">.</span></h1>
 <small>O teu diário alimentar</small>
 </div>
 
 <button onclick="openSettings()">⚙</button>
+
 </header>
 
 <div class="row date">
+
 <button onclick="move(-1)">‹</button>
+
 <strong id="date"></strong>
+
 <button onclick="move(1)">›</button>
+
 </div>
 
 <section class="card">
 
 <div class="ring" id="ring">
+
 <div class="inner">
+
 <small>Consumidas</small>
+
 <div id="total">0</div>
+
 <small id="goal"></small>
+
 </div>
 </div>
 
@@ -260,7 +274,7 @@ border:1px solid var(--line)
 <div id="meals"></div>
 
 <p class="center">
-<small>Calio · Diário alimentar privado</small>
+<small>Calio · Diário alimentar privado · V7</small>
 </p>
 
 </main>
@@ -291,7 +305,7 @@ Recentes
 
 <input
 id="foodSearch"
-placeholder="Ex.: Iogurte Continente"
+placeholder="Ex.: KitKat, aveia, iogurte"
 autocomplete="off">
 
 <button
@@ -389,6 +403,7 @@ Cancelar
 </button>
 
 </form>
+
 </dialog>
 
 <dialog id="settings">
@@ -427,6 +442,7 @@ Cancelar
 </button>
 
 </form>
+
 </dialog>
 
 <script>
@@ -460,12 +476,18 @@ fat:65
 });
 
 let favorites=load('calioFavorites',[]);
+
 let recent=load('calioRecent',[]);
 
 let day=new Date();
+
 let meal=0;
+
 let tab='search';
+
 let version=0;
+
+let activeController=null;
 
 const names=[
 '☕ Pequeno-almoço',
@@ -488,10 +510,15 @@ function save(){
 try{
 
 for(const [k,v] of Object.entries({
+
 calioDiary:diary,
+
 calioGoals:goals,
+
 calioFavorites:favorites,
+
 calioRecent:recent
+
 })){
 
 localStorage.setItem(k,JSON.stringify(v));
@@ -509,6 +536,7 @@ alert('Não foi possível guardar os dados neste dispositivo.');
 function move(n){
 
 day.setDate(day.getDate()+n);
+
 render();
 
 }
@@ -518,8 +546,11 @@ function button(text,fn,cls=''){
 const b=document.createElement('button');
 
 b.type='button';
+
 b.textContent=text;
+
 b.className=cls;
+
 b.onclick=fn;
 
 return b;
@@ -530,16 +561,25 @@ function render(){
 
 $('date').textContent=
 day.toLocaleDateString('pt-PT',{
+
 day:'numeric',
+
 month:'long',
+
 year:'numeric'
+
 });
 
 const t={
+
 kcal:0,
+
 protein:0,
+
 carbs:0,
+
 fat:0
+
 };
 
 entries().forEach(f=>
@@ -569,7 +609,9 @@ $('ring').style.background=
 $('macros').innerHTML=[
 
 ['Proteínas','protein','#5898df'],
+
 ['Hidratos','carbs','#dfa34d'],
+
 ['Gorduras','fat','#a78bda']
 
 ].map(([n,k,c])=>`
@@ -579,9 +621,11 @@ $('macros').innerHTML=[
 <small>${n}</small>
 
 <p>
+
 <strong>
 ${round(t[k])} / ${Number(goals[k])} g
 </strong>
+
 </p>
 
 <div class="track">
@@ -591,6 +635,7 @@ style="background:${c};width:${Math.min(100,t[k]/goals[k]*100)}%">
 </div>
 
 </div>
+
 </div>
 
 `).join('');
@@ -602,12 +647,17 @@ names.forEach((n,i)=>{
 const list=entries().filter(f=>f.meal===i);
 
 const card=document.createElement('section');
+
 const row=document.createElement('div');
+
 const info=document.createElement('div');
+
 const title=document.createElement('strong');
+
 const sub=document.createElement('p');
 
 card.className='card';
+
 row.className='row';
 
 title.textContent=n;
@@ -638,6 +688,7 @@ card.append(row);
 list.forEach(f=>{
 
 const item=document.createElement('div');
+
 const detail=document.createElement('div');
 
 item.className='row food';
@@ -655,6 +706,7 @@ x=>x.id!==f.id
 );
 
 save();
+
 render();
 
 }
@@ -675,7 +727,7 @@ function identity(p){
 
 return JSON.stringify([
 
-p.name.trim().toLowerCase(),
+String(p.name).trim().toLowerCase(),
 
 ...keys.map(k=>
 Math.round(Number(p[k])*1000)/1000
@@ -688,14 +740,21 @@ Math.round(Number(p[k])*1000)/1000
 function current(){
 
 const p={
+
 name:$('name').value.trim(),
+
 grams:Number($('grams').value)
+
 };
 
 if(
+
 !p.name ||
+
 !Number.isFinite(p.grams) ||
+
 p.grams<=0
+
 )return null;
 
 for(const k of keys){
@@ -703,9 +762,13 @@ for(const k of keys){
 const v=$(k).value;
 
 if(
+
 v==='' ||
+
 !Number.isFinite(Number(v)) ||
+
 Number(v)<0
+
 )return null;
 
 p[k]=Number(v);
@@ -757,8 +820,11 @@ function preview(){
 $('preview').textContent=
 
 round(
+
 (Number($('kcal').value)||0)*
+
 (Number($('grams').value)||0)/100
+
 )+' kcal nesta porção';
 
 const p=current();
@@ -854,9 +920,13 @@ row.append(
 b,
 
 button(
+
 isFavorite(p)?'★':'☆',
+
 ()=>toggle(p),
+
 'star'
+
 )
 
 );
@@ -867,13 +937,27 @@ r.append(row);
 
 }
 
-function switchTab(t){
+function cancelSearch(){
 
 version++;
 
-tab=t;
+if(activeController){
+
+activeController.abort();
+
+activeController=null;
+
+}
 
 $('searchBtn').disabled=false;
+
+}
+
+function switchTab(t){
+
+cancelSearch();
+
+tab=t;
 
 $('searchArea').hidden=t!=='search';
 
@@ -883,8 +967,11 @@ b.className=
 b.dataset.tab===t?'':'secondary';
 
 b.setAttribute(
+
 'aria-pressed',
+
 String(b.dataset.tab===t)
+
 );
 
 });
@@ -916,10 +1003,15 @@ const p=current();
 if(!p)return;
 
 const f={
+
 id:Date.now(),
+
 meal,
+
 name:p.name,
+
 grams:p.grams
+
 };
 
 keys.forEach(k=>
@@ -927,8 +1019,11 @@ f[k]=p[k]*p.grams/100
 );
 
 diary[key()]=[
+
 ...entries(),
+
 f
+
 ];
 
 recent=[
@@ -975,11 +1070,10 @@ render();
 
 };
 
-$('add').addEventListener('close',()=>{
-
-version++;
-
-});
+$('add').addEventListener(
+'close',
+cancelSearch
+);
 
 $('foodSearch').addEventListener('keydown',e=>{
 
@@ -992,6 +1086,121 @@ $('searchBtn').click();
 }
 
 });
+
+// PESQUISA ONLINE
+
+function nutrient(value){
+
+if(
+value==null ||
+value==='' ||
+!Number.isFinite(Number(value)) ||
+Number(value)<0
+){
+
+return null;
+
+}
+
+return Number(value);
+
+}
+
+function normalizeProduct(p){
+
+const n=p.nutriments||{};
+
+const name=
+p.product_name_pt ||
+p.product_name ||
+p.product_name_en;
+
+if(!name || typeof name!=='string')return null;
+
+const kcal=nutrient(
+n['energy-kcal_100g']
+);
+
+if(kcal===null)return null;
+
+return {
+
+name:name+(p.brands?' · '+p.brands:''),
+
+grams:100,
+
+kcal:kcal,
+
+protein:nutrient(n.proteins_100g),
+
+carbs:nutrient(n.carbohydrates_100g),
+
+fat:nutrient(n.fat_100g)
+
+};
+
+}
+
+async function requestProducts(url,v){
+
+const controller=new AbortController();
+
+activeController=controller;
+
+const timer=setTimeout(
+()=>controller.abort(),
+20000
+);
+
+try{
+
+const response=await fetch(url,{
+
+method:'GET',
+
+signal:controller.signal,
+
+credentials:'omit'
+
+});
+
+if(!response.ok){
+
+throw new Error('HTTP '+response.status);
+
+}
+
+const data=await response.json();
+
+if(v!==version){
+
+throw new Error('Pesquisa cancelada');
+
+}
+
+const products=data.hits??data.products;
+
+if(!Array.isArray(products)){
+
+throw new Error('Formato de resposta inesperado');
+
+}
+
+return products.map(normalizeProduct).filter(Boolean);
+
+}finally{
+
+clearTimeout(timer);
+
+if(activeController===controller){
+
+activeController=null;
+
+}
+
+}
+
+}
 
 $('searchBtn').onclick=async()=>{
 
@@ -1007,109 +1216,206 @@ return;
 
 }
 
-const v=++version;
+cancelSearch();
+
+const v=version;
 
 $('searchBtn').disabled=true;
 
-r.textContent='A pesquisar alimentos...';
+r.textContent='A pesquisar alimentos online...';
 
-const controller=new AbortController();
+const urls=[
 
-const timer=setTimeout(
-()=>controller.abort(),
-20000
-);
+'https://search.openfoodfacts.org/search?q='+
+encodeURIComponent(q)+
+'&page_size=20',
+
+'https://world.openfoodfacts.org/cgi/search.pl?search_terms='+
+encodeURIComponent(q)+
+'&search_simple=1&action=process&json=1&page_size=20&fields=product_name,brands,nutriments'
+
+];
+
+let foods=[];
+
+let errors=[];
+
+let receivedResponse=false;
 
 try{
 
-const url=
+for(let i=0;i<urls.length;i++){
 
-'https://world.openfoodfacts.org/cgi/search.pl?search_terms='+
+if(v!==version)return;
 
-encodeURIComponent(q)+
+if(i>0){
 
-'&search_simple=1&action=process&json=1&page_size=20&fields=product_name,brands,nutriments';
+r.textContent=
+'A tentar a pesquisa alternativa...';
 
-const response=await fetch(url,{
-signal:controller.signal
-});
+}
 
-if(!response.ok)throw Error();
+try{
 
-const data=await response.json();
+foods=await requestProducts(urls[i],v);
+
+receivedResponse=true;
+
+if(foods.length)break;
+
+}catch(error){
+
+if(v!==version)return;
+
+errors.push(
+
+error.name==='AbortError'
+
+?'Tempo de espera excedido'
+
+:error.message
+
+);
+
+console.warn(
+'Pesquisa API '+(i+1),
+error
+);
+
+}
+
+}
 
 if(v!==version)return;
 
 r.replaceChildren();
 
-for(const p of data.products||[]){
+if(!foods.length){
 
-const n=p.nutriments||{};
+if(receivedResponse){
 
-const k=n['energy-kcal_100g'];
+r.textContent=
+'Nenhum alimento com valores nutricionais encontrado.';
 
-if(
-!p.product_name ||
-k==null ||
-k==='' ||
-!Number.isFinite(Number(k)) ||
-Number(k)<0
-)continue;
+}else{
 
-const food={
+r.textContent=
+'Não foi possível ligar à base de dados.';
 
-name:p.product_name+
-(p.brands?' · '+p.brands:''),
+const detail=document.createElement('small');
 
-grams:100,
+detail.style.display='block';
 
-kcal:k,
+detail.style.marginTop='8px';
 
-protein:n.proteins_100g,
+detail.textContent=
+errors.join(' / ');
 
-carbs:n.carbohydrates_100g,
+r.append(detail);
 
-fat:n.fat_100g
+}
 
-};
+const link=document.createElement('a');
 
-const b=button(food.name,()=>{
+link.href=
+'https://pt.openfoodfacts.org/cgi/search.pl?search_terms='+
+encodeURIComponent(q)+
+'&search_simple=1&action=process';
+
+link.target='_blank';
+
+link.rel='noopener noreferrer';
+
+link.style.display='block';
+
+link.style.marginTop='12px';
+
+link.textContent=
+'Pesquisar no site Open Food Facts';
+
+r.append(link);
+
+return;
+
+}
+
+const seen=new Set();
+
+for(const food of foods){
+
+const id=identity(food);
+
+if(seen.has(id))continue;
+
+seen.add(id);
+
+const row=document.createElement('div');
+
+row.className='row';
+
+const b=button(
+
+food.name,
+
+()=>{
 
 selectFood(food);
 
 r.textContent=
 
-keys.some(k=>
-food[k]==null||food[k]===''
-)
+keys.some(k=>food[k]===null)
 
 ?'Confirma os nutrientes em falta no rótulo.'
 
-:'Produto selecionado. Confirma os valores no rótulo.';
+:'✓ Produto selecionado. Confirma os valores no rótulo.';
 
-},'result');
+},
 
-b.style.width='100%';
+'result'
 
-b.style.marginBottom='8px';
+);
 
 const s=document.createElement('small');
 
 s.textContent=
-round(k)+' kcal / 100 g';
+round(food.kcal)+' kcal / 100 g';
 
 b.append(s);
 
-r.append(b);
+row.append(b);
+
+const complete=keys.every(
+k=>food[k]!==null
+);
+
+if(complete){
+
+const star=button(
+
+isFavorite(food)?'★':'☆',
+
+()=>{
+
+toggle(food);
+
+star.textContent=
+isFavorite(food)?'★':'☆';
+
+},
+
+'star'
+
+);
+
+row.append(star);
 
 }
 
-if(!r.children.length){
+r.append(row);
 
-r.textContent=
-'Nenhum alimento encontrado. Podes adicionar manualmente.';
+}
 
-}else{
+const source=document.createElement('small');
 
 const a=document.createElement('a');
 
@@ -1119,24 +1425,13 @@ a.target='_blank';
 
 a.rel='noopener noreferrer';
 
-a.textContent='Fonte: Open Food Facts';
+a.textContent='Open Food Facts';
 
-r.append(a);
+source.append('Fonte: ',a);
 
-}
-
-}catch{
-
-if(v===version){
-
-r.textContent=
-'Pesquisa indisponível. Tenta novamente ou adiciona manualmente.';
-
-}
+r.append(source);
 
 }finally{
-
-clearTimeout(timer);
 
 if(v===version){
 
@@ -1148,25 +1443,33 @@ $('searchBtn').disabled=false;
 
 };
 
-// Recuperar alimentos registados
-// antes desta atualização.
+// RECUPERAR ALIMENTOS DO HISTÓRICO
 
 if(!recent.length){
 
 for(const d of Object.keys(diary).sort().reverse()){
+
+if(!Array.isArray(diary[d]))continue;
 
 for(const f of [...diary[d]].reverse()){
 
 if(!(f.grams>0))continue;
 
 const p={
+
 name:f.name,
+
 grams:f.grams
+
 };
 
 keys.forEach(k=>
 p[k]=Number(f[k])*100/f.grams
 );
+
+if(!keys.every(k=>
+Number.isFinite(p[k])&&p[k]>=0
+))continue;
 
 if(
 
