@@ -1,1 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calio</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f4f3;--card:#fff;--text:#17221e;--green:#16a37b;--line:#e2e7e4}
+@media(prefers-color-scheme:dark){
+:root{--bg:#101211;--card:#1c211e;--text:#f4f6f5;--line:#343b36}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+main{max-width:550px;margin:auto;padding:20px}
+h1{font-size:34px;margin:0}
+small{opacity:.65}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card{background:var(--card);border-radius:24px;padding:20px;margin-top:16px}
+button{border:0;border-radius:12px;padding:12px;background:var(--green);color:white;font-size:16px;cursor:pointer}
+.date{margin-top:24px}
+.ring{width:210px;height:210px;border-radius:50%;display:grid;place-items:center;margin:10px auto;background:var(--line)}
+.inner{width:185px;height:185px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#total{font-size:42px;font-weight:bold}
+.center{text-align:center}
+.macros{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:25px;font-size:13px}
+.track{height:6px;background:var(--line);border-radius:8px;margin-top:10px;overflow:hidden}
+.bar{height:100%;border-radius:8px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font-size:16px;margin:6px 0 14px}
+dialog{width:92%;max-width:450px;max-height:90dvh;border:0;border-radius:24px;background:var(--card);color:var(--text);padding:22px}
+dialog::backdrop{background:#0009}
+.full{width:100%;margin-top:8px}
+.food{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.delete{background:transparent;color:#e56b6b}
+</style>
+</head>
+<body>
+<main>
+<header class="row">
+<div><h1>Calio<span style="color:var(--green)">.</span></h1><small>O teu diário alimentar</small></div>
+<button onclick="settings()">⚙</button>
+</header>
+<div class="row date">
+<button onclick="move(-1)">‹</button>
+<strong id="date"></strong>
+<button onclick="move(1)">›</button>
+</div>
+<section class="card">
+<div class="ring" id="ring">
+<div class="inner">
+<small>Consumidas</small>
+<div id="total">0</div>
+<small id="goal"></small>
+</div>
+</div>
+<p class="center" id="remaining"></p>
+<div class="macros" id="macros"></div>
+</section>
+<div id="meals"></div>
+<p class="center"><small>Calio · Diário alimentar privado</small></p>
+</main>
 
+<dialog id="add">
+<h2>Adicionar alimento</h2>
+<form id="foodForm">
+<label>Nome do alimento</label>
+<input id="name" required placeholder="Ex.: Arroz">
+<label>Quantidade em gramas</label>
+<input id="grams" type="number" min="0.1" step="any" value="100" required>
+<p><strong>Valores por 100 g</strong></p>
+<label>Calorias (kcal)</label>
+<input id="kcal" type="number" min="0" step="any" required>
+<label>Proteínas (g)</label>
+<input id="protein" type="number" min="0" step="any" value="0">
+<label>Hidratos (g)</label>
+<input id="carbs" type="number" min="0" step="any" value="0">
+<label>Gorduras (g)</label>
+<input id="fat" type="number" min="0" step="any" value="0">
+<button class="full">Guardar alimento</button>
+<button type="button" class="full" onclick="document.getElementById('add').close()">Cancelar</button>
+</form>
+</dialog>
+
+<dialog id="settings">
+<h2>Objetivos diários</h2>
+<form id="settingsForm">
+<label>Calorias</label>
+<input id="gkcal" type="number" min="1" required>
+<label>Proteínas</label>
+<input id="gprotein" type="number" min="1" required>
+<label>Hidratos</label>
+<input id="gcarbs" type="number" min="1" required>
+<label>Gorduras</label>
+<input id="gfat" type="number" min="1" required>
+<button class="full">Guardar</button>
+<button type="button" class="full" onclick="document.getElementById('settings').close()">Cancelar</button>
+</form>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+let diary=JSON.parse(localStorage.getItem('calioDiary')||'{}');
+let goals=JSON.parse(localStorage.getItem('calioGoals')||'{"kcal":2000,"protein":120,"carbs":230,"fat":65}');
+let day=new Date();
+let meal=0;
+const names=['☕ Pequeno-almoço','🍽️ Almoço','🍎 Lanche','🌙 Jantar','🥨 Outros'];
+const keys=['kcal','protein','carbs','fat'];
+const key=()=>day.getFullYear()+'-'+String(day.getMonth()+1).padStart(2,'0')+'-'+String(day.getDate()).padStart(2,'0');
+const entries=()=>diary[key()]||[];
+const round=n=>Math.round(n*10)/10;
+function save(){
+localStorage.setItem('calioDiary',JSON.stringify(diary));
+localStorage.setItem('calioGoals',JSON.stringify(goals));
+}
+function move(n){
+day.setDate(day.getDate()+n);
+render();
+}
+function render(){
+$('date').textContent=day.toLocaleDateString('pt-PT',{day:'numeric',month:'long',year:'numeric'});
+const t={kcal:0,protein:0,carbs:0,fat:0};
+entries().forEach(f=>keys.forEach(k=>t[k]+=f[k]));
+$('total').textContent=Math.round(t.kcal);
+$('goal').textContent='de '+goals.kcal+' kcal';
+let left=Math.round(goals.kcal-t.kcal);
+$('remaining').textContent=left>=0?left+' kcal restantes':-left+' kcal acima do objetivo';
+let p=Math.min(100,t.kcal/goals.kcal*100);
+$('ring').style.background=`conic-gradient(var(--green) ${p}%,var(--line) ${p}%)`;
+$('macros').innerHTML=[['Proteínas','protein','#5898df'],['Hidratos','carbs','#dfa34d'],['Gorduras','fat','#a78bda']].map(([n,k,c])=>`<div><small>${n}</small><p><strong>${round(t[k])} / ${goals[k]} g</strong></p><div class="track"><div class="bar" style="background:${c};width:${Math.min(100,t[k]/goals[k]*100)}%"></div></div></div>`).join('');
+$('meals').replaceChildren();
+names.forEach((n,i)=>{
+const list=entries().filter(f=>f.meal===i);
+const card=document.createElement('section');
+card.className='card';
+const row=document.createElement('div');
+row.className='row';
+const info=document.createElement('div');
+const title=document.createElement('strong');
+title.textContent=n;
+const sub=document.createElement('p');
+sub.textContent=Math.round(list.reduce((s,f)=>s+f.kcal,0))+' kcal';
+info.append(title,sub);
+const btn=document.createElement('button');
+btn.textContent='+';
+btn.onclick=()=>{meal=i;$('foodForm').reset();$('add').showModal()};
+row.append(info,btn);
+card.append(row);
+list.forEach(f=>{
+const item=document.createElement('div');
+item.className='row food';
+const detail=document.createElement('div');
+detail.textContent=f.name+' · '+f.grams+' g · '+Math.round(f.kcal)+' kcal';
+const del=document.createElement('button');
+del.className='delete';
+del.textContent='×';
+del.onclick=()=>{
+if(confirm('Eliminar alimento?')){
+diary[key()]=entries().filter(x=>x.id!==f.id);
+save();render();
+}};
+item.append(detail,del);
+card.append(item);
+});
+$('meals').append(card);
+});
+}
+$('foodForm').onsubmit=e=>{
+e.preventDefault();
+const grams=Number($('grams').value);
+const f={id:Date.now(),meal,name:$('name').value.trim(),grams};
+if(!f.name)return;
+keys.forEach(k=>f[k]=Number($(k).value)*grams/100);
+diary[key()]=[...entries(),f];
+save();
+$('add').close();
+render();
+};
+function settings(){
+keys.forEach(k=>$('g'+k).value=goals[k]);
+$('settings').showModal();
+}
+$('settingsForm').onsubmit=e=>{
+e.preventDefault();
+keys.forEach(k=>goals[k]=Number($('g'+k).value));
+save();
+$('settings').close();
+render();
+};
+render();
+</script>
+</body>
+</html>
