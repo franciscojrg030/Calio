@@ -41,6 +41,7 @@ padding:20px
 }
 
 h1{font-size:34px;margin:0}
+
 small{opacity:.65}
 
 .row{
@@ -156,6 +157,24 @@ padding-top:12px;
 margin-top:12px
 }
 
+.food-detail{
+flex:1;
+min-width:0;
+overflow-wrap:anywhere
+}
+
+.food-detail small{
+display:block;
+margin-top:6px
+}
+
+.actions{
+display:flex;
+align-items:center;
+gap:5px;
+flex-shrink:0
+}
+
 .delete{
 background:transparent;
 color:#e56b6b
@@ -164,6 +183,12 @@ color:#e56b6b
 .secondary,.result{
 background:var(--bg);
 color:var(--text);
+border:1px solid var(--line)
+}
+
+.edit{
+background:var(--bg);
+color:var(--green);
 border:1px solid var(--line)
 }
 
@@ -236,17 +261,17 @@ a{color:var(--green)}
 <small>O teu diário alimentar</small>
 </div>
 
-<button onclick="openSettings()">⚙</button>
+<button onclick="openSettings()" aria-label="Definições">⚙</button>
 
 </header>
 
 <div class="row date">
 
-<button onclick="move(-1)">‹</button>
+<button onclick="move(-1)" aria-label="Dia anterior">‹</button>
 
 <strong id="date"></strong>
 
-<button onclick="move(1)">›</button>
+<button onclick="move(1)" aria-label="Dia seguinte">›</button>
 
 </div>
 
@@ -274,14 +299,14 @@ a{color:var(--green)}
 <div id="meals"></div>
 
 <p class="center">
-<small>Calio · Diário alimentar privado · V7</small>
+<small>Calio · Diário alimentar privado · V8</small>
 </p>
 
 </main>
 
 <dialog id="add">
 
-<h2>Adicionar alimento</h2>
+<h2 id="foodTitle">Adicionar alimento</h2>
 
 <form id="foodForm">
 
@@ -391,7 +416,10 @@ class="full secondary">
 ☆ Adicionar aos favoritos
 </button>
 
-<button class="full">
+<button
+type="submit"
+id="saveFoodBtn"
+class="full">
 Guardar alimento
 </button>
 
@@ -413,23 +441,23 @@ Cancelar
 <form id="settingsForm">
 
 <label>
-Calorias
-<input id="gkcal" type="number" min="1" required>
+Calorias (kcal)
+<input id="gkcal" type="number" min="1" step="any" required>
 </label>
 
 <label>
-Proteínas
-<input id="gprotein" type="number" min="1" required>
+Proteínas (g)
+<input id="gprotein" type="number" min="1" step="any" required>
 </label>
 
 <label>
-Hidratos
-<input id="gcarbs" type="number" min="1" required>
+Hidratos (g)
+<input id="gcarbs" type="number" min="1" step="any" required>
 </label>
 
 <label>
-Gorduras
-<input id="gfat" type="number" min="1" required>
+Gorduras (g)
+<input id="gfat" type="number" min="1" step="any" required>
 </label>
 
 <button class="full">Guardar</button>
@@ -489,6 +517,10 @@ let version=0;
 
 let activeController=null;
 
+let editingId=null;
+
+let editingDate=null;
+
 const names=[
 '☕ Pequeno-almoço',
 '🍽️ Almoço',
@@ -525,9 +557,13 @@ localStorage.setItem(k,JSON.stringify(v));
 
 }
 
+return true;
+
 }catch{
 
 alert('Não foi possível guardar os dados neste dispositivo.');
+
+return false;
 
 }
 
@@ -556,6 +592,72 @@ b.onclick=fn;
 return b;
 
 }
+
+// ADICIONAR ALIMENTO
+
+function openAdd(i){
+
+editingId=null;
+
+editingDate=key();
+
+meal=i;
+
+$('foodForm').reset();
+
+$('foodTitle').textContent='Adicionar alimento';
+
+$('saveFoodBtn').textContent='Guardar alimento';
+
+switchTab('search');
+
+preview();
+
+$('add').showModal();
+
+}
+
+// EDITAR ALIMENTO
+
+function editFood(id){
+
+const f=entries().find(x=>x.id===id);
+
+if(!f)return;
+
+editingId=f.id;
+
+editingDate=key();
+
+meal=f.meal;
+
+$('foodForm').reset();
+
+switchTab('search');
+
+$('foodTitle').textContent='Editar alimento';
+
+$('saveFoodBtn').textContent='Guardar alterações';
+
+$('name').value=f.name;
+
+$('grams').value=f.grams;
+
+keys.forEach(k=>{
+
+$(k).value=f.grams>0
+?Number(f[k])*100/f.grams
+:0;
+
+});
+
+preview();
+
+$('add').showModal();
+
+}
+
+// PÁGINA PRINCIPAL
 
 function render(){
 
@@ -669,19 +771,7 @@ list.reduce((s,f)=>s+Number(f.kcal),0)
 
 info.append(title,sub);
 
-row.append(info,button('+',()=>{
-
-meal=i;
-
-$('foodForm').reset();
-
-switchTab('search');
-
-preview();
-
-$('add').showModal();
-
-}));
+row.append(info,button('+',()=>openAdd(i)));
 
 card.append(row);
 
@@ -689,15 +779,38 @@ list.forEach(f=>{
 
 const item=document.createElement('div');
 
-const detail=document.createElement('div');
-
 item.className='row food';
 
-detail.textContent=
-f.name+' · '+f.grams+' g · '+
-Math.round(f.kcal)+' kcal';
+const detail=document.createElement('div');
 
-item.append(detail,button('×',()=>{
+detail.className='food-detail';
+
+const foodName=document.createElement('strong');
+
+foodName.textContent=f.name;
+
+const foodInfo=document.createElement('small');
+
+foodInfo.textContent=
+f.grams+' g · '+Math.round(f.kcal)+' kcal';
+
+detail.append(foodName,foodInfo);
+
+const actions=document.createElement('div');
+
+actions.className='actions';
+
+const edit=button(
+'✎',
+()=>editFood(f.id),
+'edit'
+);
+
+edit.setAttribute('aria-label','Editar alimento');
+
+edit.title='Editar alimento';
+
+const del=button('×',()=>{
 
 if(confirm('Eliminar alimento?')){
 
@@ -711,7 +824,13 @@ render();
 
 }
 
-},'delete'));
+},'delete');
+
+del.setAttribute('aria-label','Eliminar alimento');
+
+actions.append(edit,del);
+
+item.append(detail,actions);
 
 card.append(item);
 
@@ -722,6 +841,8 @@ $('meals').append(card);
 });
 
 }
+
+// IDENTIFICAR ALIMENTOS
 
 function identity(p){
 
@@ -778,6 +899,8 @@ p[k]=Number(v);
 return p;
 
 }
+
+// FAVORITOS
 
 function isFavorite(p){
 
@@ -875,6 +998,8 @@ preview();
 $('grams').focus();
 
 }
+
+// FAVORITOS E RECENTES
 
 function showList(list){
 
@@ -994,17 +1119,29 @@ b.onclick=()=>switchTab(b.dataset.tab);
 
 });
 
+// GUARDAR OU ATUALIZAR ALIMENTO
+
 $('foodForm').onsubmit=e=>{
 
 e.preventDefault();
 
 const p=current();
 
-if(!p)return;
+if(!p){
+
+alert('Confirma os valores do alimento.');
+
+return;
+
+}
+
+const targetDate=editingDate||key();
 
 const f={
 
-id:Date.now(),
+id:editingId!==null
+?editingId
+:(globalThis.crypto?.randomUUID?.()||Date.now()),
 
 meal,
 
@@ -1018,13 +1155,27 @@ keys.forEach(k=>
 f[k]=p[k]*p.grams/100
 );
 
-diary[key()]=[
+const previousEntries=diary[targetDate]||[];
 
-...entries(),
+if(editingId!==null){
+
+diary[targetDate]=previousEntries.map(x=>
+x.id===editingId?f:x
+);
+
+}else{
+
+diary[targetDate]=[
+
+...previousEntries,
 
 f
 
 ];
+
+}
+
+const previousRecent=recent;
 
 recent=[
 
@@ -1036,13 +1187,23 @@ x=>identity(x)!==identity(p)
 
 ].slice(0,40);
 
-save();
+if(!save()){
+
+diary[targetDate]=previousEntries;
+
+recent=previousRecent;
+
+return;
+
+}
 
 $('add').close();
 
 render();
 
 };
+
+// OBJETIVOS DIÁRIOS
 
 function openSettings(){
 
@@ -1070,10 +1231,19 @@ render();
 
 };
 
-$('add').addEventListener(
-'close',
-cancelSearch
-);
+$('add').addEventListener('close',()=>{
+
+cancelSearch();
+
+editingId=null;
+
+editingDate=null;
+
+$('foodTitle').textContent='Adicionar alimento';
+
+$('saveFoodBtn').textContent='Guardar alimento';
+
+});
 
 $('foodSearch').addEventListener('keydown',e=>{
 
