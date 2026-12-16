@@ -1,11 +1,11 @@
-const CACHE = 'calio-v9';
+const CACHE = 'calio-v9.1';
 
 const FILES = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './icon-192(2).png',
+  './icon-512(2).png'
 ];
 
 self.addEventListener('install', event => {
