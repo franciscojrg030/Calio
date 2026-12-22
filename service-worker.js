@@ -1,4 +1,4 @@
-const CACHE = 'calio-v9.1';
+const CACHE = 'calio-v9.2';
 
 const FILES = [
   './',

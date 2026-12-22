@@ -475,6 +475,14 @@ Cancelar
 
 </form>
 
+<hr>
+<h2>Cópias de segurança</h2>
+<p><small>Guarda o diário, os objetivos, os favoritos e os recentes num ficheiro privado. Não é enviado para a internet.</small></p>
+<button type="button" class="full" id="exportBackup">Exportar cópia (.json)</button>
+<button type="button" class="full secondary" id="importBackup">Restaurar cópia (.json)</button>
+<input type="file" id="backupFile" accept=".json,application/json" hidden>
+<p id="backupStatus" role="status" aria-live="polite"></p>
+
 </dialog>
 
 <script>
@@ -1615,6 +1623,84 @@ $('searchBtn').disabled=false;
 
 }
 
+};
+
+
+/* Cópias de segurança: os dados continuam no dispositivo. */
+function backupSnapshot(){
+  return { app:'Calio', schema:1, exportedAt:new Date().toISOString(),
+    data:{calioDiary:diary,calioGoals:goals,calioFavorites:favorites,calioRecent:recent} };
+}
+function validateBackup(b){
+  const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+  const food=f=>obj(f)&&typeof f.name==='string'&&f.name.trim().length>0
+    &&number(f.grams)&&f.grams>0&&keys.every(k=>number(f[k]));
+  if(!obj(b)||b.app!=='Calio'||b.schema!==1||!obj(b.data)) throw new Error('Formato de cópia Calio inválido.');
+  const d=b.data;
+  if(!obj(d.calioDiary)||!obj(d.calioGoals)||
+    !keys.every(k=>number(d.calioGoals[k])&&d.calioGoals[k]>0)||
+    !Array.isArray(d.calioFavorites)||!d.calioFavorites.every(food)||
+    !Array.isArray(d.calioRecent)||!d.calioRecent.every(food))
+    throw new Error('A cópia contém dados inválidos.');
+  for(const [date,list] of Object.entries(d.calioDiary)){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(list)||!list.every(f=>
+      food(f)&&(typeof f.id==='string'||number(f.id))&&Number.isInteger(f.meal)&&f.meal>=0&&f.meal<names.length))
+      throw new Error('O diário da cópia contém registos inválidos.');
+  }
+  return d;
+}
+function downloadBackup(){
+  const data=JSON.stringify(backupSnapshot(),null,2);
+  const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='Calio-backup-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+$('exportBackup').onclick=()=>{
+  try{
+    downloadBackup();
+    $('backupStatus').textContent='Exportação iniciada. Confirma que o ficheiro ficou guardado nas transferências.';
+  }catch(e){$('backupStatus').textContent='Não foi possível exportar: '+e.message;}
+};
+$('importBackup').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  try{
+    const d=validateBackup(JSON.parse(await file.text()));
+    const count=Object.values(d.calioDiary).reduce((n,list)=>n+list.length,0);
+    if(!confirm('A cópia contém '+count+' registos alimentares. Restaurar substitui os dados atuais. Já exportaste e guardaste uma cópia dos dados deste dispositivo?')){
+      $('backupStatus').textContent='Recuperação cancelada. Nenhum dado foi alterado.';
+      return;
+    }
+    const before=backupSnapshot().data;
+    const rawBefore=Object.keys(before).map(k=>[k,localStorage.getItem(k)]);
+    try{
+      for(const k of Object.keys(before))localStorage.setItem(k,JSON.stringify(d[k]));
+    }catch(error){
+      let rollbackOK=true;
+      for(const [k,v] of rawBefore){
+        try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}
+        catch{rollbackOK=false;}
+      }
+      throw new Error(rollbackOK?'Não foi possível escrever a cópia. Os dados anteriores foram repostos.':'A gravação falhou. Não foi possível confirmar a recuperação dos dados locais; conserva os ficheiros de segurança.');
+    }
+    diary=d.calioDiary;
+    goals=d.calioGoals;
+    favorites=d.calioFavorites;
+    recent=d.calioRecent;
+    render();
+    keys.forEach(k=>$('g'+k).value=goals[k]);
+    $('backupStatus').textContent='Cópia restaurada: '+count+' registos alimentares.';
+  }catch(error){
+    $('backupStatus').textContent='Não foi possível restaurar: '+error.message;
+  }
 };
 
 // RECUPERAR ALIMENTOS DO HISTÓRICO
