@@ -1,8 +1,9 @@
-const CACHE = 'calio-v9.2';
+const CACHE = 'calio-v9.3';
 
 const FILES = [
   './',
   './index.html',
+  './ecosystem-sync.js',
   './manifest.json',
   './icon-192(2).png',
   './icon-512(2).png'
