@@ -1,4 +1,4 @@
-const CACHE = 'calio-v10.0';
+const CACHE = 'calio-v11.0';
 
 const FILES = [
   './',
@@ -48,4 +48,5 @@ self.addEventListener('fetch', event => {
     })
   );
 });
+
 
