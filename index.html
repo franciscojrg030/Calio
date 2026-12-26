@@ -250,6 +250,27 @@ border:1px solid var(--line)
 }
 
 a{color:var(--green)}
+.shake-head h2{margin:0;font-size:19px}
+.shake-head small{display:block;margin-top:5px}
+.shake-head button{white-space:nowrap;font-size:14px}
+.shake-item{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.shake-item strong{overflow-wrap:anywhere}
+.shake-item p{margin:7px 0;font-size:13px;opacity:.8;line-height:1.55}
+.shake-item .row{flex-wrap:wrap}
+.shake-item .actions{gap:7px}
+.shake-item .actions button,.shake-ingredient button{font-size:13px;padding:10px}
+.shake-item details{font-size:13px;margin:9px 0 0}
+.shake-item details summary{cursor:pointer;color:var(--green)}
+.shake-item ul{padding-left:20px;line-height:1.7}
+.shake-ingredient{padding:10px 0;border-bottom:1px solid var(--line)}
+.shake-ingredient small{display:block;margin-top:5px}
+.shake-ingredient .food-detail{font-size:14px}
+.shake-note{font-size:13px;line-height:1.5;opacity:.8}
+.shake-total{background:var(--bg);border-radius:14px;padding:14px;margin:15px 0;line-height:1.7;font-size:14px}
+.shake-total strong{font-size:20px;display:block}
+select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font-size:16px;margin:6px 0 14px}
+#shakeLibrary:empty{display:none}
+
 
 </style>
 </head>
@@ -300,10 +321,17 @@ a{color:var(--green)}
 
 </section>
 
+<section class="card" id="shakes">
+<div class="row shake-head">
+<div><h2>🥤 Os meus batidos</h2><small>Receitas prontas a registar</small></div>
+<button type="button" id="newShake">+ Criar</button>
+</div>
+<div id="shakeLibrary"></div>
+</section>
 <div id="meals"></div>
 
 <p class="center">
-<small>Calio · Diário alimentar privado · V8</small>
+<small>Calio · Diário alimentar privado · V10</small>
 </p>
 
 </main>
@@ -438,6 +466,39 @@ Cancelar
 
 </dialog>
 
+<dialog id="shakeEditor">
+<h2 id="shakeEditorTitle">Criar batido</h2>
+<form id="shakeForm">
+<label>Nome do batido<input id="shakeName" maxlength="100" placeholder="Ex.: Batido pós-treino" required></label>
+<div class="row"><strong>Ingredientes</strong><button type="button" id="addIngredient" class="secondary">+ Adicionar</button></div>
+<p class="shake-note">Indica a quantidade total de cada ingrediente em gramas. Podes usar a pesquisa, os favoritos ou introduzir os valores do rótulo.</p>
+<div id="shakeIngredients"></div>
+<div id="shakeTotal" class="shake-total" aria-live="polite"></div>
+<button type="submit" class="full">Guardar receita</button>
+<button type="button" class="full secondary" id="cancelShake">Cancelar</button>
+</form>
+</dialog>
+
+<dialog id="shakeLog">
+<h2 id="shakeLogTitle">Registar batido</h2>
+<form id="shakeLogForm">
+<strong id="shakeLogName"></strong>
+<p class="shake-note" id="shakeLogDate"></p>
+<label>Quantidade da receita
+<select id="shakePortionPreset">
+<option value="0.5">Meio batido (½)</option>
+<option value="1" selected>1 batido inteiro</option>
+<option value="2">2 batidos</option>
+<option value="custom">Outra quantidade</option>
+</select></label>
+<label id="customPortion" hidden>Fração ou número de batidos<input id="shakePortion" type="number" min="0.01" step="any" value="1" required></label>
+<label>Refeição<select id="shakeMeal"></select></label>
+<div id="shakeLogTotal" class="shake-total" aria-live="polite"></div>
+<button type="submit" id="saveShakeLog" class="full">Adicionar ao diário</button>
+<button type="button" class="full secondary" onclick="$('shakeLog').close()">Cancelar</button>
+</form>
+</dialog>
+
 <dialog id="settings">
 
 <h2>Objetivos diários</h2>
@@ -518,6 +579,16 @@ fat:65
 let favorites=load('calioFavorites',[]);
 
 let recent=load('calioRecent',[]);
+
+// A recipe is a tagged favorite with valid nutrition per 100 g.
+// This keeps existing backup and sync clients compatible.
+const isShake=p=>p?.type==='shake';
+const foodFavorites=()=>favorites.filter(p=>!isShake(p));
+const shakeRecipes=()=>favorites.filter(isShake);
+let shakeDraft=null;
+let ingredientMode=false;
+let ingredientIndex=null;
+let shakeLogState=null;
 
 let day=new Date();
 
@@ -754,6 +825,7 @@ style="background:${c};width:${Math.min(100,t[k]/goals[k]*100)}%">
 
 `).join('');
 
+renderShakes();
 $('meals').replaceChildren();
 
 names.forEach((n,i)=>{
@@ -804,9 +876,14 @@ foodName.textContent=f.name;
 const foodInfo=document.createElement('small');
 
 foodInfo.textContent=
-f.grams+' g · '+Math.round(f.kcal)+' kcal';
-
-detail.append(foodName,foodInfo);
+(f.type==='shake'&&f.shakeRecipe?round(f.portion)+' × receita · ':'')+
+round(f.grams)+' g · '+Math.round(f.kcal)+' kcal';
+if(f.type==='shake'&&f.shakeRecipe){
+ const details=document.createElement('details');
+ const summary=document.createElement('summary');summary.textContent='Ingredientes';
+ details.append(summary,ingredientList(f.shakeRecipe.ingredients,f.portion));
+ detail.append(foodName,foodInfo,details);
+} else detail.append(foodName,foodInfo);
 
 const actions=document.createElement('div');
 
@@ -814,7 +891,7 @@ actions.className='actions';
 
 const edit=button(
 '✎',
-()=>editFood(f.id),
+()=>f.type==='shake'&&f.shakeRecipe?openShakeLog(f.shakeRecipe,f):editFood(f.id),
 'edit'
 );
 
@@ -916,7 +993,7 @@ return p;
 
 function isFavorite(p){
 
-return favorites.some(
+return foodFavorites().some(
 f=>identity(f)===identity(p)
 );
 
@@ -927,7 +1004,7 @@ function toggle(p){
 if(isFavorite(p)){
 
 favorites=favorites.filter(
-f=>identity(f)!==identity(p)
+f=>isShake(f)||identity(f)!==identity(p)
 );
 
 }else{
@@ -943,7 +1020,7 @@ preview();
 if(tab!=='search'){
 
 showList(
-tab==='favorites'?favorites:recent
+tab==='favorites'?foodFavorites():recent
 );
 
 }
@@ -1118,7 +1195,7 @@ $('results').replaceChildren();
 if(t!=='search'){
 
 showList(
-t==='favorites'?favorites:recent
+t==='favorites'?foodFavorites():recent
 );
 
 }
@@ -1147,6 +1224,13 @@ return;
 
 }
 
+if(ingredientMode){
+  if(!shakeDraft)return;
+  if(ingredientIndex===null)shakeDraft.ingredients.push(p);
+  else shakeDraft.ingredients[ingredientIndex]=p;
+  $('add').close();
+  return;
+}
 const targetDate=editingDate||key();
 
 const f={
@@ -1244,7 +1328,9 @@ render();
 };
 
 $('add').addEventListener('close',()=>{
-
+const returnToShake=ingredientMode;
+ingredientMode=false;
+ingredientIndex=null;
 cancelSearch();
 
 editingId=null;
@@ -1254,7 +1340,10 @@ editingDate=null;
 $('foodTitle').textContent='Adicionar alimento';
 
 $('saveFoodBtn').textContent='Guardar alimento';
-
+if(returnToShake&&shakeDraft){
+ renderShakeEditor();
+ $('shakeEditor').showModal();
+}
 });
 
 $('foodSearch').addEventListener('keydown',e=>{
@@ -1626,6 +1715,171 @@ $('searchBtn').disabled=false;
 };
 
 
+/* Receitas de batidos */
+const newId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2);
+const copy=v=>JSON.parse(JSON.stringify(v));
+function recipeTotals(ingredients){
+ const t={grams:0,kcal:0,protein:0,carbs:0,fat:0};
+ for(const p of ingredients){
+  t.grams+=p.grams;
+  keys.forEach(k=>t[k]+=p[k]*p.grams/100);
+ }
+ return t;
+}
+function makeRecipe(name,ingredients,id=newId()){
+ const total=recipeTotals(ingredients);
+ const recipe={type:'shake',shakeId:id,name,grams:total.grams,ingredients:copy(ingredients)};
+ keys.forEach(k=>recipe[k]=total[k]*100/total.grams);
+ return recipe;
+}
+function totalsText(t){
+ return round(t.protein)+' g proteína · '+round(t.carbs)+' g hidratos · '+round(t.fat)+' g gordura';
+}
+function showShakeTotals(el,t){
+ const title=document.createElement('strong');
+ title.textContent=Math.round(t.kcal)+' kcal';
+ const sub=document.createElement('span');
+ sub.textContent=totalsText(t)+' · '+round(t.grams)+' g';
+ el.replaceChildren(title,sub);
+}
+function ingredientList(ingredients,portion=1){
+ const list=document.createElement('ul');
+ for(const p of ingredients){
+  const li=document.createElement('li');
+  li.textContent=p.name+' · '+round(p.grams*portion)+' g';
+  list.append(li);
+ }
+ return list;
+}
+function renderShakes(){
+ const target=$('shakeLibrary');
+ target.replaceChildren();
+ const recipes=shakeRecipes();
+ if(!recipes.length){
+  const p=document.createElement('p');p.className='shake-note';
+  p.textContent='Guarda o teu primeiro batido e adiciona-o ao diário sempre que quiseres.';
+  target.append(p);
+  return;
+ }
+ for(const r of recipes){
+  const item=document.createElement('div');item.className='shake-item';
+  const header=document.createElement('div');header.className='row';
+  const title=document.createElement('strong');title.textContent=r.name;
+  const actions=document.createElement('div');actions.className='actions';
+  actions.append(button('Registar',()=>openShakeLog(r)),button('Editar',()=>openShakeEditor(r),'edit'));
+  header.append(title,actions);
+  const stats=document.createElement('p');const t=recipeTotals(r.ingredients);
+  stats.textContent=Math.round(t.kcal)+' kcal · '+totalsText(t);
+  const details=document.createElement('details');
+  const summary=document.createElement('summary');summary.textContent=r.ingredients.length+' ingrediente(s) · '+round(t.grams)+' g';
+  const remove=button('Eliminar receita',()=>{
+   if(!confirm('Eliminar esta receita? Os registos anteriores do diário serão mantidos.'))return;
+   const before=favorites;
+   favorites=favorites.filter(x=>!isShake(x)||x.shakeId!==r.shakeId);
+   if(!save())favorites=before;
+   render();
+  },'delete');
+  details.append(summary,ingredientList(r.ingredients),remove);
+  item.append(header,stats,details);target.append(item);
+ }
+}
+function openShakeEditor(recipe){
+ shakeDraft={id:recipe?.shakeId??null,ingredients:copy(recipe?.ingredients??[])};
+ $('shakeName').value=recipe?.name??'';
+ $('shakeEditorTitle').textContent=recipe?'Editar batido':'Criar batido';
+ renderShakeEditor();
+ $('shakeEditor').showModal();
+}
+function renderShakeEditor(){
+ const list=$('shakeIngredients');
+ list.replaceChildren();
+ if(!shakeDraft)return;
+ shakeDraft.ingredients.forEach((p,i)=>{
+  const row=document.createElement('div');row.className='row shake-ingredient';
+  const info=document.createElement('div');info.className='food-detail';
+  const name=document.createElement('strong');name.textContent=p.name;
+  const sub=document.createElement('small');sub.textContent=round(p.grams)+' g · '+Math.round(p.kcal*p.grams/100)+' kcal';
+  info.append(name,sub);
+  const edit=button('Editar',()=>openIngredient(i),'edit');
+  const remove=button('×',()=>{shakeDraft.ingredients.splice(i,1);renderShakeEditor()},'delete');
+  remove.setAttribute('aria-label','Eliminar '+p.name);
+  row.append(info,edit,remove);list.append(row);
+ });
+ showShakeTotals($('shakeTotal'),recipeTotals(shakeDraft.ingredients));
+}
+function openIngredient(i=null){
+ if(!shakeDraft)return;
+ $('shakeEditor').close();
+ openAdd(0);
+ ingredientMode=true;
+ ingredientIndex=i;
+ $('foodTitle').textContent=i===null?'Adicionar ingrediente':'Editar ingrediente';
+ $('saveFoodBtn').textContent='Guardar ingrediente';
+ if(i!==null)selectFood(shakeDraft.ingredients[i]);
+}
+$('newShake').onclick=()=>openShakeEditor();
+$('addIngredient').onclick=()=>openIngredient();
+$('cancelShake').onclick=()=>{$('shakeEditor').close();shakeDraft=null};
+$('shakeEditor').addEventListener('cancel',()=>{shakeDraft=null});
+$('shakeForm').onsubmit=e=>{
+ e.preventDefault();
+ const name=$('shakeName').value.trim();
+ if(!name||!shakeDraft?.ingredients.length){alert('Indica um nome e adiciona pelo menos um ingrediente.');return}
+ const recipe=makeRecipe(name,shakeDraft.ingredients,shakeDraft.id??newId());
+ if(!Number.isFinite(recipe.grams)||!keys.every(k=>Number.isFinite(recipe[k]))){alert('Confirma as quantidades e os valores nutricionais.');return}
+ const before=favorites;
+ favorites=[recipe,...favorites.filter(x=>!isShake(x)||x.shakeId!==recipe.shakeId)];
+ if(!save()){favorites=before;return}
+ $('shakeEditor').close();shakeDraft=null;render();
+};
+for(const [i,name] of names.entries()){
+ const option=document.createElement('option');option.value=i;option.textContent=name;$('shakeMeal').append(option);
+}
+function openShakeLog(recipe,entry=null){
+ shakeLogState={recipe:copy(recipe),id:entry?.id??null,date:key()};
+ $('shakeLogTitle').textContent=entry?'Editar registo':'Registar batido';
+ $('saveShakeLog').textContent=entry?'Guardar alterações':'Adicionar ao diário';
+ $('shakeLogName').textContent=recipe.name;
+ $('shakeLogDate').textContent=$('date').textContent;
+ $('shakeMeal').value=entry?.meal??2;
+ const portion=entry?.portion??1;
+ $('shakePortion').value=portion;
+ $('shakePortionPreset').value=[0.5,1,2].includes(portion)?String(portion):'custom';
+ updateShakeLog();
+ $('shakeLog').showModal();
+}
+function getPortion(){
+ return Number($('shakePortionPreset').value==='custom'?$('shakePortion').value:$('shakePortionPreset').value);
+}
+function updateShakeLog(){
+ const custom=$('shakePortionPreset').value==='custom';
+ $('customPortion').hidden=!custom;$('shakePortion').disabled=!custom;
+ const portion=getPortion();
+ if(!shakeLogState||!Number.isFinite(portion)||portion<=0){
+  $('shakeLogTotal').textContent='Indica uma quantidade válida.';return;
+ }
+ const t=recipeTotals(shakeLogState.recipe.ingredients);
+ for(const k of Object.keys(t))t[k]*=portion;
+ showShakeTotals($('shakeLogTotal'),t);
+}
+$('shakePortionPreset').onchange=updateShakeLog;
+$('shakePortion').oninput=updateShakeLog;
+$('shakeLogForm').onsubmit=e=>{
+ e.preventDefault();
+ if(!shakeLogState)return;
+ const portion=getPortion(),m=Number($('shakeMeal').value);
+ if(!Number.isFinite(portion)||portion<0.01||!Number.isInteger(m)||m<0||m>=names.length)return;
+ const {recipe,id,date}=shakeLogState;
+ const t=recipeTotals(recipe.ingredients);
+ for(const k of Object.keys(t))t[k]*=portion;
+ if(!Object.values(t).every(Number.isFinite))return;
+ const f={id:id??newId(),meal:m,name:recipe.name,type:'shake',portion,shakeRecipe:copy(recipe),...t};
+ const before=diary[date]||[];
+ diary[date]=id===null?[...before,f]:before.map(x=>x.id===id?f:x);
+ if(!save()){diary[date]=before;return}
+ $('shakeLog').close();shakeLogState=null;render();
+};
+
 /* Cópias de segurança: os dados continuam no dispositivo. */
 function backupSnapshot(){
   return { app:'Calio', schema:1, exportedAt:new Date().toISOString(),
@@ -1636,16 +1890,18 @@ function validateBackup(b){
   const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
   const food=f=>obj(f)&&typeof f.name==='string'&&f.name.trim().length>0
     &&number(f.grams)&&f.grams>0&&keys.every(k=>number(f[k]));
+  const recipe=r=>food(r)&&isShake(r)&&typeof r.shakeId==='string'&&r.shakeId.length>0&&
+    Array.isArray(r.ingredients)&&r.ingredients.length>0&&r.ingredients.every(food);
   if(!obj(b)||b.app!=='Calio'||b.schema!==1||!obj(b.data)) throw new Error('Formato de cópia Calio inválido.');
   const d=b.data;
   if(!obj(d.calioDiary)||!obj(d.calioGoals)||
     !keys.every(k=>number(d.calioGoals[k])&&d.calioGoals[k]>0)||
-    !Array.isArray(d.calioFavorites)||!d.calioFavorites.every(food)||
+    !Array.isArray(d.calioFavorites)||!d.calioFavorites.every(f=>food(f)&&(!isShake(f)||recipe(f)))||
     !Array.isArray(d.calioRecent)||!d.calioRecent.every(food))
     throw new Error('A cópia contém dados inválidos.');
   for(const [date,list] of Object.entries(d.calioDiary)){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(list)||!list.every(f=>
-      food(f)&&(typeof f.id==='string'||number(f.id))&&Number.isInteger(f.meal)&&f.meal>=0&&f.meal<names.length))
+      food(f)&&(!isShake(f)||(recipe(f.shakeRecipe)&&number(f.portion)&&f.portion>0))&&(typeof f.id==='string'||number(f.id))&&Number.isInteger(f.meal)&&f.meal>=0&&f.meal<names.length))
       throw new Error('O diário da cópia contém registos inválidos.');
   }
   return d;
@@ -1713,7 +1969,7 @@ if(!Array.isArray(diary[d]))continue;
 
 for(const f of [...diary[d]].reverse()){
 
-if(!(f.grams>0))continue;
+if(isShake(f)||!(f.grams>0))continue;
 
 const p={
 
@@ -1783,3 +2039,4 @@ window.ecosystemAdapter={
 <script src="./ecosystem-sync.js" defer></script>
 </body>
 </html>
+
